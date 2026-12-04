@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cat Factory – Spielstand</title>
+<!-- Redirect page for Cat Factory share links: https://schadula.github.io/catfactory/#s=<code>
+     The save stays in the fragment (#…) and never reaches a server. Android: opens the app via an intent
+     (catfactory://load?s=<code>); everywhere else, or without the app, the code can be copied by hand.
+     Source: Cat-Factory repo, link-site/ (see docs/links.md). -->
+<style>
+  :root { color-scheme: dark; --ink: #261d3d; --ink-2: #32274f; --ink-3: #43376a; --edge: #140f24; --paper: #fbf6ff; --muted: #b8acd8; --butter: #ffd36e; --butter-d: #c48f1f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--edge); color: var(--paper); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 20px; }
+  main { width: 100%; max-width: 420px; background: var(--ink); border: 2px solid var(--ink-3); border-radius: 22px; padding: 26px 22px; text-align: center; }
+  .cat { font-size: 52px; line-height: 1; }
+  h1 { font-size: 24px; margin: 10px 0 6px; }
+  p { color: var(--muted); margin: 8px 0; }
+  .btn { display: block; width: 100%; margin: 14px 0 0; padding: 15px; border: 0; border-radius: 14px; font-family: inherit; font-size: 17px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; }
+  .gold { background: var(--butter); color: #2a2140; box-shadow: 0 4px 0 var(--butter-d); }
+  .ghost { background: var(--ink-3); color: var(--paper); }
+  .box { margin-top: 20px; padding-top: 16px; border-top: 2px solid var(--ink-2); }
+  .small { font-size: 13px; }
+  textarea { width: 100%; height: 70px; margin-top: 10px; border-radius: 10px; border: 2px solid var(--ink-3); background: var(--ink-2); color: var(--paper); font: 11px ui-monospace, Menlo, monospace; padding: 8px; resize: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="cat">🐱</div>
+  <h1 id="title">Cat Factory</h1>
+  <p id="msg">Einen Moment …</p>
+  <a id="open" class="btn gold" href="#" hidden>In Cat Factory öffnen</a>
+  <div id="manual" class="box" hidden>
+    <p class="small" id="manualMsg">Klappt nicht? Kopiere den Code und füge ihn in Cat Factory unter <b>Mehr → Spiel → Code oder Link einfügen</b> ein.</p>
+    <button id="copy" class="btn ghost" type="button">Code kopieren</button>
+    <textarea id="code" readonly hidden></textarea>
+  </div>
+</main>
+<script>
+(function () {
+  var APP = { pkg: 'com.schadula.catfactory', scheme: 'catfactory' };
+  var $ = function (id) { return document.getElementById(id); };
+  var m = /[#&]s=([^&#]+)/.exec(location.hash), code = '';
+  if (m) { try { code = decodeURIComponent(m[1]); } catch (e) { code = m[1]; } }
+  code = code.replace(/\s+/g, '');
+  var android = /Android/i.test(navigator.userAgent);
+  var noApp = /[?&]noapp\b/.test(location.search);
+
+  function intentUrl() {
+    // Chrome opens the app; without it Chrome goes to the fallback page instead (keeps the code in the fragment).
+    var fallback = location.origin + location.pathname + '?noapp=1#s=' + code;
+    return 'intent://load?s=' + code + '#Intent;scheme=' + APP.scheme + ';package=' + APP.pkg +
+      ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
+  }
+  function showManual(msg) { if (msg) $('manualMsg').innerHTML = msg; $('manual').hidden = false; }
+
+  $('copy').onclick = function () {
+    var done = function () { $('copy').textContent = 'Kopiert ✓'; };
+    var fallback = function () { var a = $('code'); a.value = code; a.hidden = false; a.focus(); a.select(); try { if (document.execCommand('copy')) return done(); } catch (e) { } $('copy').textContent = 'Code markiert – bitte kopieren'; };
+    try { navigator.clipboard.writeText(code).then(done, fallback); } catch (e) { fallback(); }
+  };
+
+  if (!code) {
+    $('title').textContent = 'Kein Spielstand';
+    $('msg').textContent = 'Dieser Link enthält keinen Spielstand. Wurde er vielleicht nicht vollständig kopiert?';
+    return;
+  }
+  var kb = Math.max(1, Math.round(code.length / 1024));
+  if (android && !noApp) {
+    $('title').textContent = 'Spielstand öffnen';
+    $('msg').textContent = 'Dir wurde ein Spielstand geschickt (' + kb + ' KB). Er wird in der App geöffnet.';
+    $('open').href = intentUrl(); $('open').hidden = false;
+    setTimeout(function () { location.href = intentUrl(); }, 60);
+    setTimeout(function () { showManual(); }, 1500);
+  } else if (noApp) {
+    $('title').textContent = 'App nicht gefunden';
+    $('msg').textContent = 'Cat Factory ist auf diesem Gerät nicht installiert.';
+    showManual('Installiere die App und öffne den Link erneut – oder kopiere den Code und füge ihn in Cat Factory unter <b>Mehr → Spiel → Code oder Link einfügen</b> ein.');
+  } else {
+    $('title').textContent = 'Spielstand';
+    $('msg').textContent = 'Öffne diesen Link auf einem Android-Handy mit Cat Factory (' + kb + ' KB Spielstand).';
+    showManual('Oder kopiere den Code und füge ihn in Cat Factory unter <b>Mehr → Spiel → Code oder Link einfügen</b> ein.');
+  }
+})();
+</script>
+</body>
+</html>
